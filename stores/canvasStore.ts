@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist, devtools, createJSONStorage } from "zustand/middleware";
 import * as fabric from "fabric"; // v6
+import { v4 as uuidv4 } from "uuid";
 
 interface ICanvasStore {
   backgroundImage: string | null;
@@ -9,6 +10,7 @@ interface ICanvasStore {
   scaleFactor: number;
   setBackgroundImage: (image: string) => Promise<void>;
   initCanvas: (element: HTMLCanvasElement) => void;
+  addText: () => void;
 }
 
 export const useCanvasStore = create<ICanvasStore>()(
@@ -102,6 +104,26 @@ export const useCanvasStore = create<ICanvasStore>()(
           } catch (error) {
             console.error("Error loading background image:", error);
           }
+        },
+        addText: () => {
+          const { canvas } = get();
+          if (!canvas) return;
+
+          const text = new fabric.Textbox("Double click to edit", {
+            left: 100,
+            top: 100,
+            width: 200,
+            fontSize: 24,
+            fontFamily: "Arial",
+            fill: "#000000",
+            opacity: 1,
+            textAlign: "left",
+            editable: true,
+            id: uuidv4(),
+          });
+
+          canvas.add(text);
+          canvas.setActiveObject(text);
         },
       }),
       {
