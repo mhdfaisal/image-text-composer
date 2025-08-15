@@ -4,12 +4,24 @@ import * as fabric from "fabric"; // v6
 import { v4 as uuidv4 } from "uuid";
 import { TEXT_ALIGN } from "@/constants/textAlignment";
 
+interface TextProperties {
+  fontFamily: string;
+  fontSize: number;
+  fill: string;
+  fontWeight: string;
+  fontStyle: string;
+  textDecoration: string;
+  textAlign: string;
+}
+
 interface ICanvasStore {
   backgroundImage: string | null;
   canvas: fabric.Canvas | null;
   activeObject: fabric.Object | null;
   originalImageDimensions: { width: number; height: number } | null;
   scaleFactor: number;
+  textProperties: TextProperties;
+
   // Event handler references for cleanup
   eventHandlers: {
     onSelectionCreated: ((e: { selected: fabric.Object[] }) => void) | null;
@@ -29,6 +41,12 @@ interface ICanvasStore {
     property: string,
     value: string | number | boolean
   ) => void;
+  setTextProperty: (
+    property: keyof TextProperties,
+    value: string | number
+  ) => void;
+  syncTextPropertiesFromActiveObject: () => void;
+  applyTextPropertiesToActiveObject: () => void;
   deleteActiveObject: () => void;
   cleanupCanvas: () => void;
   destroyCanvas: () => void;
@@ -43,6 +61,15 @@ export const useCanvasStore = create<ICanvasStore>()(
         originalImageDimensions: null,
         scaleFactor: 1,
         activeObject: null,
+        textProperties: {
+          fontFamily: "Arial",
+          fontSize: 24,
+          fill: "#000000",
+          fontWeight: "normal",
+          fontStyle: "normal",
+          textDecoration: "none",
+          textAlign: TEXT_ALIGN.LEFT,
+        },
         eventHandlers: {
           onSelectionCreated: null,
           onSelectionUpdated: null,
@@ -66,14 +93,22 @@ export const useCanvasStore = create<ICanvasStore>()(
 
           // Define named event handlers
           const onSelectionCreated = (e: { selected: fabric.Object[] }) => {
-            set({ activeObject: e.selected[0] || null });
+            const selectedObject = e.selected[0] || null;
+            set({ activeObject: selectedObject });
+            if (selectedObject && selectedObject.type === "textbox") {
+              get().syncTextPropertiesFromActiveObject();
+            }
           };
 
           const onSelectionUpdated = (e: {
             selected: fabric.Object[];
             deselected: fabric.Object[];
           }) => {
-            set({ activeObject: e.selected[0] || null });
+            const selectedObject = e.selected[0] || null;
+            set({ activeObject: selectedObject });
+            if (selectedObject && selectedObject.type === "textbox") {
+              get().syncTextPropertiesFromActiveObject();
+            }
           };
 
           const onSelectionCleared = () => {
@@ -172,18 +207,21 @@ export const useCanvasStore = create<ICanvasStore>()(
           }
         },
         addText: () => {
-          const { canvas } = get();
+          const { canvas, textProperties } = get();
           if (!canvas) return;
 
           const text = new fabric.Textbox("Double click to edit", {
             left: 100,
             top: 100,
             width: 200,
-            fontSize: 24,
-            fontFamily: "Arial",
-            fill: "#000000",
+            fontSize: textProperties.fontSize,
+            fontFamily: textProperties.fontFamily,
+            fill: textProperties.fill,
+            fontWeight: textProperties.fontWeight,
+            fontStyle: textProperties.fontStyle,
+            underline: textProperties.textDecoration === "underline",
+            textAlign: textProperties.textAlign,
             opacity: 1,
-            textAlign: TEXT_ALIGN.LEFT,
             editable: true,
             id: uuidv4(),
           });
@@ -197,11 +235,71 @@ export const useCanvasStore = create<ICanvasStore>()(
           property: string,
           value: string | number | boolean
         ) => {
-          const { canvas, activeObject } = get();
+          const { canvas, activeObject, textProperties } = get();
           if (!canvas || !activeObject || activeObject.type !== "textbox")
             return;
 
           activeObject.set(property, value);
+          canvas.requestRenderAll();
+
+          // Update store state for supported properties
+          if (property in textProperties) {
+            set({
+              textProperties: {
+                ...textProperties,
+                [property]: value,
+              },
+            });
+          }
+        },
+
+        setTextProperty: (
+          property: keyof TextProperties,
+          value: string | number
+        ) => {
+          const { textProperties } = get();
+          set({
+            textProperties: {
+              ...textProperties,
+              [property]: value,
+            },
+          });
+          get().applyTextPropertiesToActiveObject();
+        },
+
+        syncTextPropertiesFromActiveObject: () => {
+          const { activeObject } = get();
+          if (!activeObject || activeObject.type !== "textbox") return;
+
+          const textbox = activeObject as fabric.Textbox;
+          set({
+            textProperties: {
+              fontFamily: textbox.fontFamily || "Arial",
+              fontSize: textbox.fontSize || 24,
+              fill: (textbox.fill as string) || "#000000",
+              fontWeight: textbox.fontWeight || "normal",
+              fontStyle: textbox.fontStyle || "normal",
+              textDecoration: textbox.underline ? "underline" : "none",
+              textAlign: textbox.textAlign || TEXT_ALIGN.LEFT,
+            },
+          });
+        },
+
+        applyTextPropertiesToActiveObject: () => {
+          const { canvas, activeObject, textProperties } = get();
+          if (!canvas || !activeObject || activeObject.type !== "textbox")
+            return;
+
+          const textbox = activeObject as fabric.Textbox;
+          textbox.set({
+            fontFamily: textProperties.fontFamily,
+            fontSize: textProperties.fontSize,
+            fill: textProperties.fill,
+            fontWeight: textProperties.fontWeight,
+            fontStyle: textProperties.fontStyle,
+            underline: textProperties.textDecoration === "underline",
+            textAlign: textProperties.textAlign,
+          });
           canvas.requestRenderAll();
         },
 
@@ -257,6 +355,15 @@ export const useCanvasStore = create<ICanvasStore>()(
             backgroundImage: null,
             originalImageDimensions: null,
             scaleFactor: 1,
+            textProperties: {
+              fontFamily: "Arial",
+              fontSize: 24,
+              fill: "#000000",
+              fontWeight: "normal",
+              fontStyle: "normal",
+              textDecoration: "none",
+              textAlign: TEXT_ALIGN.LEFT,
+            },
           });
         },
       }),
