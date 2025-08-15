@@ -2,7 +2,6 @@
 
 import React from "react";
 import { useCanvasStore } from "@/stores/canvasStore";
-import * as fabric from "fabric";
 
 const SAMPLE_FONTS = [
   "Arial",
@@ -13,11 +12,11 @@ const SAMPLE_FONTS = [
 ];
 
 const FontFamilySelector: React.FC = () => {
-  const { activeObject, updateTextProperty } = useCanvasStore();
-  const currentFont = (activeObject as fabric.Textbox)?.fontFamily || "Arial";
+  const { textProperties, setTextProperty } = useCanvasStore();
+  const currentFont = textProperties.fontFamily;
 
   const handleFontChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    updateTextProperty("fontFamily", e.target.value);
+    setTextProperty("fontFamily", e.target.value);
   };
 
   return (

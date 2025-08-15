@@ -4,11 +4,11 @@ import React from "react";
 import { useCanvasStore } from "@/stores/canvasStore";
 
 const ColorPicker: React.FC = () => {
-  const { activeObject, updateTextProperty } = useCanvasStore();
-  const currentColor = activeObject?.fill?.toString() || "#000000";
+  const { textProperties, setTextProperty } = useCanvasStore();
+  const currentColor = textProperties.fill;
 
   const handleColorChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    updateTextProperty("fill", e.target.value);
+    setTextProperty("fill", e.target.value);
   };
 
   return (

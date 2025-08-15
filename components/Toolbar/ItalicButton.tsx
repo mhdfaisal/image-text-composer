@@ -5,12 +5,12 @@ import { useCanvasStore } from "@/stores/canvasStore";
 import * as fabric from "fabric";
 
 const ItalicButton: React.FC = () => {
-  const { activeObject, updateTextProperty } = useCanvasStore();
-  const isItalic = (activeObject as fabric.Textbox)?.fontStyle === "italic";
+  const { textProperties, setTextProperty } = useCanvasStore();
+  const isItalic = textProperties.fontStyle === "italic";
 
   const handleItalicToggle = () => {
     const newStyle = isItalic ? "normal" : "italic";
-    updateTextProperty("fontStyle", newStyle);
+    setTextProperty("fontStyle", newStyle);
   };
 
   return (

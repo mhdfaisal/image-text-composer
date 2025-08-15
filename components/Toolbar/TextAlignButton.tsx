@@ -1,27 +1,16 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { useCanvasStore } from "@/stores/canvasStore";
 import {
   TEXT_ALIGN,
   TextAlign,
   TEXT_ALIGN_VALUES,
 } from "@/constants/textAlignment";
-import * as fabric from "fabric";
 
 const TextAlignButton: React.FC = () => {
-  const { activeObject, updateTextProperty } = useCanvasStore();
-  const [textAlign, setTextAlign] = useState<TextAlign>(TEXT_ALIGN.LEFT);
-
-  useEffect(() => {
-    if (activeObject && activeObject.type === "textbox") {
-      const textbox = activeObject as fabric.Textbox;
-      const currentAlign = textbox.textAlign || TEXT_ALIGN.LEFT;
-      setTextAlign(currentAlign as TextAlign);
-    } else {
-      setTextAlign(TEXT_ALIGN.LEFT);
-    }
-  }, [activeObject]);
+  const { textProperties, setTextProperty, activeObject } = useCanvasStore();
+  const textAlign = textProperties.textAlign as TextAlign;
 
   const cycleTextAlign = () => {
     const alignments = TEXT_ALIGN_VALUES;
@@ -29,8 +18,7 @@ const TextAlignButton: React.FC = () => {
     const nextIndex = (currentIndex + 1) % alignments.length;
     const nextAlign = alignments[nextIndex];
 
-    setTextAlign(nextAlign);
-    updateTextProperty("textAlign", nextAlign);
+    setTextProperty("textAlign", nextAlign);
   };
 
   const getAlignIcon = () => {

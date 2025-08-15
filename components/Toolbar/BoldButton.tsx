@@ -5,12 +5,12 @@ import { useCanvasStore } from "@/stores/canvasStore";
 import * as fabric from "fabric";
 
 const BoldButton: React.FC = () => {
-  const { activeObject, updateTextProperty } = useCanvasStore();
-  const isBold = (activeObject as fabric.Textbox)?.fontWeight === "bold";
+  const { textProperties, setTextProperty } = useCanvasStore();
+  const isBold = textProperties.fontWeight === "bold";
 
   const handleBoldToggle = () => {
     const newWeight = isBold ? "normal" : "bold";
-    updateTextProperty("fontWeight", newWeight);
+    setTextProperty("fontWeight", newWeight);
   };
 
   return (

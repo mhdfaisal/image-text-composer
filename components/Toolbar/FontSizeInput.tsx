@@ -5,13 +5,13 @@ import { useCanvasStore } from "@/stores/canvasStore";
 import * as fabric from "fabric";
 
 const FontSizeInput: React.FC = () => {
-  const { activeObject, updateTextProperty } = useCanvasStore();
-  const currentFontSize = (activeObject as fabric.Textbox)?.fontSize || 24;
+  const { textProperties, setTextProperty } = useCanvasStore();
+  const currentFontSize = textProperties.fontSize;
 
   const handleFontSizeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = parseInt(e.target.value);
     if (!isNaN(value) && value >= 8 && value <= 144) {
-      updateTextProperty("fontSize", value);
+      setTextProperty("fontSize", value);
     }
   };
 

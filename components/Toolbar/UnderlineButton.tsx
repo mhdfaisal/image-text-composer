@@ -5,11 +5,12 @@ import { useCanvasStore } from "@/stores/canvasStore";
 import * as fabric from "fabric";
 
 const UnderlineButton: React.FC = () => {
-  const { activeObject, updateTextProperty } = useCanvasStore();
-  const isUnderlined = (activeObject as fabric.Textbox)?.underline || false;
+  const { textProperties, setTextProperty } = useCanvasStore();
+  const isUnderlined = textProperties.textDecoration === "underline";
 
   const handleUnderlineToggle = () => {
-    updateTextProperty("underline", !isUnderlined);
+    const newDecoration = isUnderlined ? "none" : "underline";
+    setTextProperty("textDecoration", newDecoration);
   };
 
   return (
