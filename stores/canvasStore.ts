@@ -12,6 +12,7 @@ interface TextProperties {
   fontStyle: string;
   textDecoration: string;
   textAlign: string;
+  opacity: number;
 }
 
 interface ICanvasStore {
@@ -69,6 +70,7 @@ export const useCanvasStore = create<ICanvasStore>()(
           fontStyle: "normal",
           textDecoration: "none",
           textAlign: TEXT_ALIGN.LEFT,
+          opacity: 1,
         },
         eventHandlers: {
           onSelectionCreated: null,
@@ -221,7 +223,7 @@ export const useCanvasStore = create<ICanvasStore>()(
             fontStyle: textProperties.fontStyle,
             underline: textProperties.textDecoration === "underline",
             textAlign: textProperties.textAlign,
-            opacity: 1,
+            opacity: textProperties.opacity,
             editable: true,
             id: uuidv4(),
           });
@@ -280,7 +282,8 @@ export const useCanvasStore = create<ICanvasStore>()(
               fontWeight: textbox.fontWeight || "normal",
               fontStyle: textbox.fontStyle || "normal",
               textDecoration: textbox.underline ? "underline" : "none",
-              textAlign: textbox.textAlign || TEXT_ALIGN.LEFT,
+              textAlign: (textbox.textAlign as string) || TEXT_ALIGN.LEFT,
+              opacity: textbox.opacity !== undefined ? textbox.opacity : 1,
             },
           });
         },
@@ -299,6 +302,7 @@ export const useCanvasStore = create<ICanvasStore>()(
             fontStyle: textProperties.fontStyle,
             underline: textProperties.textDecoration === "underline",
             textAlign: textProperties.textAlign,
+            opacity: textProperties.opacity,
           });
           canvas.requestRenderAll();
         },
@@ -363,6 +367,7 @@ export const useCanvasStore = create<ICanvasStore>()(
               fontStyle: "normal",
               textDecoration: "none",
               textAlign: TEXT_ALIGN.LEFT,
+              opacity: 1,
             },
           });
         },
