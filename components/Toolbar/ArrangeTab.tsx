@@ -1,9 +1,35 @@
 import React from "react";
+import { useCanvasStore } from "@/stores/canvasStore";
 
 const ArrangeTab: React.FC = () => {
+  const { 
+    moveObjectForward, 
+    moveObjectBackward, 
+    moveObjectToFront, 
+    moveObjectToBack,
+    canMoveForward,
+    canMoveBackward,
+    canMoveToFront,
+    canMoveToBack
+  } = useCanvasStore();
+
   const handleZIndexAction = (action: string) => {
-    // TODO: Implement z-index functionality with canvas store
-    console.log(`Z-index action: ${action}`);
+    switch (action) {
+      case "forward":
+        moveObjectForward();
+        break;
+      case "backward":
+        moveObjectBackward();
+        break;
+      case "front":
+        moveObjectToFront();
+        break;
+      case "back":
+        moveObjectToBack();
+        break;
+      default:
+        console.log(`Unknown z-index action: ${action}`);
+    }
   };
 
   const handleAlignAction = (alignment: string) => {
@@ -17,25 +43,45 @@ const ArrangeTab: React.FC = () => {
       <div className="grid grid-cols-2 gap-2 mb-6">
         <button
           onClick={() => handleZIndexAction("forward")}
-          className="bg-gray-100 rounded-lg py-2"
+          disabled={!canMoveForward}
+          className={`rounded-lg py-2 ${
+            canMoveForward 
+              ? "bg-gray-100 hover:bg-gray-200 cursor-pointer" 
+              : "bg-gray-50 text-gray-400 cursor-not-allowed"
+          }`}
         >
           ↑ Forward
         </button>
         <button
           onClick={() => handleZIndexAction("backward")}
-          className="bg-gray-100 rounded-lg py-2"
+          disabled={!canMoveBackward}
+          className={`rounded-lg py-2 ${
+            canMoveBackward 
+              ? "bg-gray-100 hover:bg-gray-200 cursor-pointer" 
+              : "bg-gray-50 text-gray-400 cursor-not-allowed"
+          }`}
         >
           ↓ Backward
         </button>
         <button
           onClick={() => handleZIndexAction("front")}
-          className="bg-gray-100 rounded-lg py-2"
+          disabled={!canMoveToFront}
+          className={`rounded-lg py-2 ${
+            canMoveToFront 
+              ? "bg-gray-100 hover:bg-gray-200 cursor-pointer" 
+              : "bg-gray-50 text-gray-400 cursor-not-allowed"
+          }`}
         >
           ⇧ To front
         </button>
         <button
           onClick={() => handleZIndexAction("back")}
-          className="bg-gray-100 rounded-lg py-2"
+          disabled={!canMoveToBack}
+          className={`rounded-lg py-2 ${
+            canMoveToBack 
+              ? "bg-gray-100 hover:bg-gray-200 cursor-pointer" 
+              : "bg-gray-50 text-gray-400 cursor-not-allowed"
+          }`}
         >
           ⇩ To back
         </button>

@@ -22,6 +22,10 @@ interface ICanvasStore {
   originalImageDimensions: { width: number; height: number } | null;
   scaleFactor: number;
   textProperties: TextProperties;
+  canMoveForward: boolean;
+  canMoveBackward: boolean;
+  canMoveToFront: boolean;
+  canMoveToBack: boolean;
 
   // Event handler references for cleanup
   eventHandlers: {
@@ -49,6 +53,11 @@ interface ICanvasStore {
   syncTextPropertiesFromActiveObject: () => void;
   applyTextPropertiesToActiveObject: () => void;
   deleteActiveObject: () => void;
+  moveObjectForward: () => void;
+  moveObjectBackward: () => void;
+  moveObjectToFront: () => void;
+  moveObjectToBack: () => void;
+  updateLayerStates: () => void;
   cleanupCanvas: () => void;
   destroyCanvas: () => void;
 }
@@ -72,6 +81,10 @@ export const useCanvasStore = create<ICanvasStore>()(
           textAlign: TEXT_ALIGN.LEFT,
           opacity: 1,
         },
+        canMoveForward: false,
+        canMoveBackward: false,
+        canMoveToFront: false,
+        canMoveToBack: false,
         eventHandlers: {
           onSelectionCreated: null,
           onSelectionUpdated: null,
@@ -100,6 +113,7 @@ export const useCanvasStore = create<ICanvasStore>()(
             if (selectedObject && selectedObject.type === "textbox") {
               get().syncTextPropertiesFromActiveObject();
             }
+            get().updateLayerStates();
           };
 
           const onSelectionUpdated = (e: {
@@ -111,10 +125,12 @@ export const useCanvasStore = create<ICanvasStore>()(
             if (selectedObject && selectedObject.type === "textbox") {
               get().syncTextPropertiesFromActiveObject();
             }
+            get().updateLayerStates();
           };
 
           const onSelectionCleared = () => {
             set({ activeObject: null });
+            get().updateLayerStates();
           };
 
           // Attach event listeners
@@ -279,7 +295,7 @@ export const useCanvasStore = create<ICanvasStore>()(
               fontFamily: textbox.fontFamily || "Arial",
               fontSize: textbox.fontSize || 24,
               fill: (textbox.fill as string) || "#000000",
-              fontWeight: textbox.fontWeight || "normal",
+              fontWeight: (textbox.fontWeight as string) || "normal",
               fontStyle: textbox.fontStyle || "normal",
               textDecoration: textbox.underline ? "underline" : "none",
               textAlign: (textbox.textAlign as string) || TEXT_ALIGN.LEFT,
@@ -314,6 +330,108 @@ export const useCanvasStore = create<ICanvasStore>()(
           canvas.remove(activeObject);
           canvas.requestRenderAll();
           set({ activeObject: null });
+        },
+
+        moveObjectForward: () => {
+          const { canvas, activeObject } = get();
+          if (!canvas || !activeObject) return;
+
+          canvas.bringObjectForward(activeObject);
+          canvas.requestRenderAll();
+          get().updateLayerStates();
+        },
+
+        moveObjectBackward: () => {
+          const { canvas, activeObject } = get();
+          if (!canvas || !activeObject) return;
+
+          canvas.sendObjectBackwards(activeObject);
+          canvas.requestRenderAll();
+          get().updateLayerStates();
+        },
+
+        moveObjectToFront: () => {
+          const { canvas, activeObject } = get();
+          if (!canvas || !activeObject) return;
+
+          canvas.bringObjectToFront(activeObject);
+          canvas.requestRenderAll();
+          get().updateLayerStates();
+        },
+
+        moveObjectToBack: () => {
+          const { canvas, activeObject } = get();
+          if (!canvas || !activeObject) return;
+
+          const objects = canvas.getObjects();
+
+          // Find background image (first non-selectable object)
+          const backgroundIndex = objects.findIndex(
+            (obj) => obj.selectable === false && obj.evented === false
+          );
+
+          if (backgroundIndex >= 0) {
+            // Move object to just above background image
+            // Remove object and re-insert at target position
+            canvas.remove(activeObject);
+            canvas.insertAt(backgroundIndex + 1, activeObject);
+          } else {
+            // No background found, use sendToBack
+            canvas.sendObjectToBack(activeObject);
+          }
+
+          canvas.requestRenderAll();
+          get().updateLayerStates();
+        },
+
+        updateLayerStates: () => {
+          const { canvas, activeObject } = get();
+          if (!canvas || !activeObject) {
+            set({
+              canMoveForward: false,
+              canMoveBackward: false,
+              canMoveToFront: false,
+              canMoveToBack: false,
+            });
+            return;
+          }
+
+          const objects = canvas.getObjects();
+
+          // Find background image position
+          const backgroundIndex = objects.findIndex(
+            (obj) => obj.selectable === false && obj.evented === false
+          );
+
+          // Filter out background image
+          const selectableObjects = objects.filter(
+            (obj) => obj.selectable !== false && obj.evented !== false
+          );
+          const selectableIndex = selectableObjects.indexOf(activeObject);
+          const totalSelectableObjects = selectableObjects.length;
+
+          // Current position in the full objects array
+          const currentIndex = objects.indexOf(activeObject);
+
+          // Can move forward if not at the top of selectable objects
+          const canMoveForward = selectableIndex < totalSelectableObjects - 1;
+
+          // Can move backward if not at the bottom of selectable objects
+          const canMoveBackward = selectableIndex > 0;
+
+          // Can move to front if not already at the top
+          const canMoveToFront = selectableIndex < totalSelectableObjects - 1;
+
+          // Can move to back if not already just above background image
+          const minPosition = backgroundIndex >= 0 ? backgroundIndex + 1 : 0;
+          const canMoveToBack = currentIndex > minPosition;
+
+          set({
+            canMoveForward,
+            canMoveBackward,
+            canMoveToFront,
+            canMoveToBack,
+          });
         },
 
         cleanupCanvas: () => {
