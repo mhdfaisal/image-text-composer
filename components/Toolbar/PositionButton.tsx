@@ -2,7 +2,6 @@
 
 import React, { useState, useRef } from "react";
 import ArrangeTab from "./ArrangeTab";
-import LayersTab from "./LayersTab";
 import useHandleOutsidePopUpClick from "@/hooks/useHandleOutsidePopUpClick";
 
 const PositionButton: React.FC = () => {
@@ -39,8 +38,8 @@ const PositionButton: React.FC = () => {
           {/* Header */}
           <div className="flex justify-between items-center mb-4">
             <h2 className="font-semibold text-gray-800">Position</h2>
-            <button 
-              className="text-gray-500 hover:text-gray-700" 
+            <button
+              className="text-gray-500 hover:text-gray-700"
               onClick={() => setIsPopupOpen(false)}
             >
               ✕
@@ -58,16 +57,6 @@ const PositionButton: React.FC = () => {
               onClick={() => setTab("arrange")}
             >
               Arrange
-            </button>
-            <button
-              className={`flex-1 pb-2 font-medium ${
-                tab === "layers"
-                  ? "border-b-2 border-purple-500 text-purple-500"
-                  : "text-gray-500"
-              }`}
-              onClick={() => setTab("layers")}
-            >
-              Layers
             </button>
           </div>
 
