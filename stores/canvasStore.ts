@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist, devtools, createJSONStorage } from "zustand/middleware";
 import * as fabric from "fabric"; // v6
 import { v4 as uuidv4 } from "uuid";
+import { TEXT_ALIGN } from "@/constants/textAlignment";
 
 interface ICanvasStore {
   backgroundImage: string | null;
@@ -182,7 +183,7 @@ export const useCanvasStore = create<ICanvasStore>()(
             fontFamily: "Arial",
             fill: "#000000",
             opacity: 1,
-            textAlign: "left",
+            textAlign: TEXT_ALIGN.LEFT,
             editable: true,
             id: uuidv4(),
           });
