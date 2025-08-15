@@ -12,14 +12,22 @@ interface ICanvasStore {
   // Event handler references for cleanup
   eventHandlers: {
     onSelectionCreated: ((e: { selected: fabric.Object[] }) => void) | null;
-    onSelectionUpdated: ((e: { selected: fabric.Object[]; deselected: fabric.Object[] }) => void) | null;
+    onSelectionUpdated:
+      | ((e: {
+          selected: fabric.Object[];
+          deselected: fabric.Object[];
+        }) => void)
+      | null;
     onSelectionCleared: (() => void) | null;
   };
 
   setBackgroundImage: (image: string) => Promise<void>;
   initCanvas: (element: HTMLCanvasElement) => void;
   addText: () => void;
-  updateTextProperty: (property: string, value: string | number) => void;
+  updateTextProperty: (
+    property: string,
+    value: string | number | boolean
+  ) => void;
   deleteActiveObject: () => void;
   cleanupCanvas: () => void;
   destroyCanvas: () => void;
@@ -42,7 +50,7 @@ export const useCanvasStore = create<ICanvasStore>()(
 
         initCanvas: (element: HTMLCanvasElement) => {
           const { canvas: existingCanvas } = get();
-          
+
           // Cleanup existing canvas if it exists
           if (existingCanvas) {
             get().cleanupCanvas();
@@ -60,7 +68,10 @@ export const useCanvasStore = create<ICanvasStore>()(
             set({ activeObject: e.selected[0] || null });
           };
 
-          const onSelectionUpdated = (e: { selected: fabric.Object[]; deselected: fabric.Object[] }) => {
+          const onSelectionUpdated = (e: {
+            selected: fabric.Object[];
+            deselected: fabric.Object[];
+          }) => {
             set({ activeObject: e.selected[0] || null });
           };
 
@@ -81,13 +92,13 @@ export const useCanvasStore = create<ICanvasStore>()(
           }
 
           // Store canvas and event handlers
-          set({ 
+          set({
             canvas,
             eventHandlers: {
               onSelectionCreated,
               onSelectionUpdated,
               onSelectionCleared,
-            }
+            },
           });
         },
 
@@ -97,7 +108,7 @@ export const useCanvasStore = create<ICanvasStore>()(
 
           try {
             const img = await fabric.FabricImage.fromURL(image);
-            
+
             // Clear canvas but preserve event listeners
             canvas.clear();
 
@@ -181,9 +192,13 @@ export const useCanvasStore = create<ICanvasStore>()(
           set({ activeObject: text });
         },
 
-        updateTextProperty: (property: string, value: string | number) => {
+        updateTextProperty: (
+          property: string,
+          value: string | number | boolean
+        ) => {
           const { canvas, activeObject } = get();
-          if (!canvas || !activeObject || activeObject.type !== "textbox") return;
+          if (!canvas || !activeObject || activeObject.type !== "textbox")
+            return;
 
           activeObject.set(property, value);
           canvas.requestRenderAll();
@@ -212,15 +227,15 @@ export const useCanvasStore = create<ICanvasStore>()(
           if (eventHandlers.onSelectionCleared) {
             canvas.off("selection:cleared", eventHandlers.onSelectionCleared);
           }
-          
+
           // Clear active object and event handlers
-          set({ 
+          set({
             activeObject: null,
             eventHandlers: {
               onSelectionCreated: null,
               onSelectionUpdated: null,
               onSelectionCleared: null,
-            }
+            },
           });
         },
 
@@ -230,17 +245,17 @@ export const useCanvasStore = create<ICanvasStore>()(
 
           // Remove event listeners
           get().cleanupCanvas();
-          
+
           // Dispose of canvas
           canvas.dispose();
-          
+
           // Clear all canvas-related state
-          set({ 
-            canvas: null, 
+          set({
+            canvas: null,
             activeObject: null,
             backgroundImage: null,
             originalImageDimensions: null,
-            scaleFactor: 1
+            scaleFactor: 1,
           });
         },
       }),
