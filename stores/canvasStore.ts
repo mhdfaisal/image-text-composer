@@ -57,6 +57,12 @@ interface ICanvasStore {
   moveObjectBackward: () => void;
   moveObjectToFront: () => void;
   moveObjectToBack: () => void;
+  alignObjectTop: () => void;
+  alignObjectLeft: () => void;
+  alignObjectMiddle: () => void;
+  alignObjectCenter: () => void;
+  alignObjectBottom: () => void;
+  alignObjectRight: () => void;
   updateLayerStates: () => void;
   cleanupCanvas: () => void;
   destroyCanvas: () => void;
@@ -382,6 +388,76 @@ export const useCanvasStore = create<ICanvasStore>()(
 
           canvas.requestRenderAll();
           get().updateLayerStates();
+        },
+
+        alignObjectTop: () => {
+          const { canvas, activeObject } = get();
+          if (!canvas || !activeObject) return;
+
+          activeObject.set({ top: 0 });
+          activeObject.setCoords();
+          canvas.requestRenderAll();
+        },
+
+        alignObjectLeft: () => {
+          const { canvas, activeObject } = get();
+          if (!canvas || !activeObject) return;
+
+          activeObject.set({ left: 0 });
+          activeObject.setCoords();
+          canvas.requestRenderAll();
+        },
+
+        alignObjectMiddle: () => {
+          const { canvas, activeObject } = get();
+          if (!canvas || !activeObject) return;
+
+          const canvasHeight = canvas.getHeight();
+          const objectHeight = activeObject.getScaledHeight();
+          const top = (canvasHeight - objectHeight) / 2;
+
+          activeObject.set({ top });
+          activeObject.setCoords();
+          canvas.requestRenderAll();
+        },
+
+        alignObjectCenter: () => {
+          const { canvas, activeObject } = get();
+          if (!canvas || !activeObject) return;
+
+          const canvasWidth = canvas.getWidth();
+          const objectWidth = activeObject.getScaledWidth();
+          const left = (canvasWidth - objectWidth) / 2;
+
+          activeObject.set({ left });
+          activeObject.setCoords();
+          canvas.requestRenderAll();
+        },
+
+        alignObjectBottom: () => {
+          const { canvas, activeObject } = get();
+          if (!canvas || !activeObject) return;
+
+          const canvasHeight = canvas.getHeight();
+          const objectHeight = activeObject.getScaledHeight();
+          const top = canvasHeight - objectHeight;
+
+          activeObject.set({ top });
+          activeObject.setCoords();
+          canvas.requestRenderAll();
+        },
+
+        alignObjectRight: () => {
+          const { canvas, activeObject } = get();
+          if (!canvas || !activeObject) return;
+
+          const canvasWidth = canvas.getWidth();
+          const objectWidth = activeObject.getScaledWidth();
+          const left = canvasWidth - objectWidth;
+
+          activeObject.set({ left });
+          activeObject.setCoords();
+          canvas.requestRenderAll();
         },
 
         updateLayerStates: () => {

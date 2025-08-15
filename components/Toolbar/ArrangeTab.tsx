@@ -7,10 +7,17 @@ const ArrangeTab: React.FC = () => {
     moveObjectBackward, 
     moveObjectToFront, 
     moveObjectToBack,
+    alignObjectTop,
+    alignObjectLeft,
+    alignObjectMiddle,
+    alignObjectCenter,
+    alignObjectBottom,
+    alignObjectRight,
     canMoveForward,
     canMoveBackward,
     canMoveToFront,
-    canMoveToBack
+    canMoveToBack,
+    activeObject
   } = useCanvasStore();
 
   const handleZIndexAction = (action: string) => {
@@ -33,8 +40,28 @@ const ArrangeTab: React.FC = () => {
   };
 
   const handleAlignAction = (alignment: string) => {
-    // TODO: Implement alignment functionality with canvas store
-    console.log(`Align action: ${alignment}`);
+    switch (alignment) {
+      case "top":
+        alignObjectTop();
+        break;
+      case "left":
+        alignObjectLeft();
+        break;
+      case "middle":
+        alignObjectMiddle();
+        break;
+      case "center":
+        alignObjectCenter();
+        break;
+      case "bottom":
+        alignObjectBottom();
+        break;
+      case "right":
+        alignObjectRight();
+        break;
+      default:
+        console.log(`Unknown alignment action: ${alignment}`);
+    }
   };
 
   return (
@@ -95,37 +122,67 @@ const ArrangeTab: React.FC = () => {
         <div className="grid grid-cols-2 gap-2">
           <button
             onClick={() => handleAlignAction("top")}
-            className="bg-gray-100 rounded-lg py-2"
+            disabled={!activeObject}
+            className={`rounded-lg py-2 ${
+              activeObject 
+                ? "bg-gray-100 hover:bg-gray-200 cursor-pointer" 
+                : "bg-gray-50 text-gray-400 cursor-not-allowed"
+            }`}
           >
             Top
           </button>
           <button
             onClick={() => handleAlignAction("left")}
-            className="bg-gray-100 rounded-lg py-2"
+            disabled={!activeObject}
+            className={`rounded-lg py-2 ${
+              activeObject 
+                ? "bg-gray-100 hover:bg-gray-200 cursor-pointer" 
+                : "bg-gray-50 text-gray-400 cursor-not-allowed"
+            }`}
           >
             Left
           </button>
           <button
             onClick={() => handleAlignAction("middle")}
-            className="bg-gray-100 rounded-lg py-2"
+            disabled={!activeObject}
+            className={`rounded-lg py-2 ${
+              activeObject 
+                ? "bg-gray-100 hover:bg-gray-200 cursor-pointer" 
+                : "bg-gray-50 text-gray-400 cursor-not-allowed"
+            }`}
           >
             Middle
           </button>
           <button
             onClick={() => handleAlignAction("center")}
-            className="bg-gray-100 rounded-lg py-2"
+            disabled={!activeObject}
+            className={`rounded-lg py-2 ${
+              activeObject 
+                ? "bg-gray-100 hover:bg-gray-200 cursor-pointer" 
+                : "bg-gray-50 text-gray-400 cursor-not-allowed"
+            }`}
           >
             Center
           </button>
           <button
             onClick={() => handleAlignAction("bottom")}
-            className="bg-gray-100 rounded-lg py-2"
+            disabled={!activeObject}
+            className={`rounded-lg py-2 ${
+              activeObject 
+                ? "bg-gray-100 hover:bg-gray-200 cursor-pointer" 
+                : "bg-gray-50 text-gray-400 cursor-not-allowed"
+            }`}
           >
             Bottom
           </button>
           <button
             onClick={() => handleAlignAction("right")}
-            className="bg-gray-100 rounded-lg py-2"
+            disabled={!activeObject}
+            className={`rounded-lg py-2 ${
+              activeObject 
+                ? "bg-gray-100 hover:bg-gray-200 cursor-pointer" 
+                : "bg-gray-50 text-gray-400 cursor-not-allowed"
+            }`}
           >
             Right
           </button>
