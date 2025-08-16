@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@types/webfontloader": "^1.6.38",
     "fabric": "^6.7.1",
     "next": "15.4.6",
     "react": "19.1.0",
@@ -17,6 +18,7 @@
     "react-dom": "19.1.0",
     "react-dropzone": "^14.3.8",
     "uuid": "^11.1.0",
+    "webfontloader": "^1.6.28",
     "zustand": "^5.0.7"
   },
   "devDependencies": {
