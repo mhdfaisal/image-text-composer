@@ -2,7 +2,6 @@
 
 import React from "react";
 import { useCanvasStore } from "@/stores/canvasStore";
-import * as fabric from "fabric";
 
 const UnderlineButton: React.FC = () => {
   const { textProperties, setTextProperty } = useCanvasStore();
