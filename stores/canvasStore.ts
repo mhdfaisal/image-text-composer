@@ -612,6 +612,8 @@ export const useCanvasStore = create<ICanvasStore>()(
           // Remove event listeners
           get().cleanupCanvas();
 
+          canvas.setDimensions({ width: 0, height: 0 });
+
           // Dispose of canvas
           canvas.dispose();
 
@@ -622,6 +624,8 @@ export const useCanvasStore = create<ICanvasStore>()(
             backgroundImage: null,
             originalImageDimensions: null,
             scaleFactor: 1,
+            history: [],
+            historyIndex: -1,
             textProperties: {
               fontFamily: "Arial",
               fontSize: 24,
