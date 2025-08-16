@@ -65,6 +65,17 @@ interface ICanvasStore {
   cleanupCanvas: () => void;
   destroyCanvas: () => void;
   saveHistory: () => void;
+  undo: () => void;
+  redo: () => void;
+  calculateCanvasDimensions: (
+    imgWidth: number,
+    imgHeight: number,
+    canvas: fabric.Canvas
+  ) => {
+    canvasWidth: number;
+    canvasHeight: number;
+    scaleFactor: number;
+  };
 }
 
 export const useCanvasStore = create<ICanvasStore>()(
@@ -96,6 +107,33 @@ export const useCanvasStore = create<ICanvasStore>()(
           onSelectionCreated: null,
           onSelectionUpdated: null,
           onSelectionCleared: null,
+        },
+
+        // Helper function to calculate canvas display dimensions
+        calculateCanvasDimensions: (
+          imgWidth: number,
+          imgHeight: number,
+          canvas: fabric.Canvas
+        ) => {
+          const container = canvas.getElement().parentElement;
+          const maxWidth = container?.clientWidth || 800;
+          const maxHeight = container?.clientHeight || 600;
+
+          let canvasWidth = imgWidth;
+          let canvasHeight = imgHeight;
+
+          if (imgWidth > maxWidth || imgHeight > maxHeight) {
+            const widthRatio = maxWidth / imgWidth;
+            const heightRatio = maxHeight / imgHeight;
+            const scale = Math.min(widthRatio, heightRatio);
+
+            canvasWidth = imgWidth * scale;
+            canvasHeight = imgHeight * scale;
+          }
+
+          const scaleFactor = canvasWidth / imgWidth;
+
+          return { canvasWidth, canvasHeight, scaleFactor };
         },
 
         initCanvas: (element: HTMLCanvasElement) => {
@@ -161,6 +199,60 @@ export const useCanvasStore = create<ICanvasStore>()(
               onSelectionCleared,
             },
           });
+
+          // Load from history if available
+          const { history, historyIndex, originalImageDimensions } = get();
+          if (
+            history.length > 0 &&
+            historyIndex >= 0 &&
+            history[historyIndex]
+          ) {
+            try {
+              canvas.loadFromJSON(JSON.parse(history[historyIndex]), () => {
+                // Recalculate canvas dimensions for background image
+                if (originalImageDimensions) {
+                  const { canvasWidth, canvasHeight, scaleFactor } =
+                    get().calculateCanvasDimensions(
+                      originalImageDimensions.width,
+                      originalImageDimensions.height,
+                      canvas
+                    );
+                  canvas.setDimensions({
+                    width: canvasWidth,
+                    height: canvasHeight,
+                  });
+
+                  // Update scale factor in store
+                  set({ scaleFactor });
+                  const backgroundImg = canvas
+                    .getObjects()
+                    .find(
+                      (obj) => obj.selectable === false && obj.evented === false
+                    );
+                  if (backgroundImg) {
+                    backgroundImg.scaleToWidth(canvasWidth);
+                    backgroundImg.set({ left: 0, top: 0 });
+                  }
+                }
+
+                // Ensure all objects have proper coordinates
+                canvas.getObjects().forEach((obj) => {
+                  obj.setCoords();
+                });
+
+                // Update layer states and render
+                get().updateLayerStates();
+
+                fabric.util.requestAnimFrame(() => {
+                  canvas.renderAll();
+                });
+              });
+            } catch (error) {
+              console.error("Error loading canvas from history:", error);
+              // Clear corrupted history if loading fails
+              set({ history: [], historyIndex: -1 });
+            }
+          }
         },
 
         setBackgroundImage: async (image: string) => {
@@ -179,25 +271,9 @@ export const useCanvasStore = create<ICanvasStore>()(
             // Store original dimensions for export
             const originalDimensions = { width: imgWidth, height: imgHeight };
 
-            // Calculate display dimensions that fit container while maintaining aspect ratio
-            const container = canvas.getElement().parentElement;
-            const maxWidth = container?.clientWidth || 800;
-            const maxHeight = container?.clientHeight || 600;
-
-            let canvasWidth = imgWidth;
-            let canvasHeight = imgHeight;
-
-            if (imgWidth > maxWidth || imgHeight > maxHeight) {
-              const widthRatio = maxWidth / imgWidth;
-              const heightRatio = maxHeight / imgHeight;
-              const scale = Math.min(widthRatio, heightRatio);
-
-              canvasWidth = imgWidth * scale;
-              canvasHeight = imgHeight * scale;
-            }
-
-            // Calculate scale factor for export
-            const scaleFactor = canvasWidth / imgWidth;
+            // Calculate display dimensions using helper function
+            const { canvasWidth, canvasHeight, scaleFactor } =
+              get().calculateCanvasDimensions(imgWidth, imgHeight, canvas);
 
             // Set canvas dimensions to display size
             canvas.setDimensions({
@@ -574,6 +650,60 @@ export const useCanvasStore = create<ICanvasStore>()(
             history: newHistory.length > 20 ? newHistory.slice(1) : newHistory,
             historyIndex: Math.min(newHistory.length - 1, 19),
           });
+        },
+
+        undo: () => {
+          const { canvas, history, historyIndex } = get();
+          if (historyIndex <= 0 || !canvas) return;
+
+          try {
+            canvas.loadFromJSON(JSON.parse(history[historyIndex - 1]), () => {
+              // Batch all state updates together
+              set({
+                historyIndex: historyIndex - 1,
+                activeObject: null,
+              });
+
+              canvas.getObjects().forEach((obj) => {
+                obj.setCoords();
+              });
+
+              get().updateLayerStates();
+
+              fabric.util.requestAnimFrame(() => {
+                canvas.renderAll();
+              });
+            });
+          } catch (error) {
+            console.error("Error during undo operation:", error);
+          }
+        },
+
+        redo: () => {
+          const { canvas, history, historyIndex } = get();
+          if (historyIndex >= history.length - 1 || !canvas) return;
+
+          try {
+            canvas.loadFromJSON(JSON.parse(history[historyIndex + 1]), () => {
+              set({
+                historyIndex: historyIndex + 1,
+                activeObject: null,
+              });
+
+              // Ensure all objects have proper coordinates
+              canvas.getObjects().forEach((obj) => {
+                obj.setCoords();
+              });
+
+              get().updateLayerStates();
+
+              fabric.util.requestAnimFrame(() => {
+                canvas.renderAll();
+              });
+            });
+          } catch (error) {
+            console.error("Error during redo operation:", error);
+          }
         },
       }),
       {
