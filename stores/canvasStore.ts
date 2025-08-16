@@ -26,6 +26,8 @@ interface ICanvasStore {
   canMoveBackward: boolean;
   canMoveToFront: boolean;
   canMoveToBack: boolean;
+  history: string[]; // Serialized canvas states
+  historyIndex: number;
 
   // Event handler references for cleanup
   eventHandlers: {
@@ -42,10 +44,6 @@ interface ICanvasStore {
   setBackgroundImage: (image: string) => Promise<void>;
   initCanvas: (element: HTMLCanvasElement) => void;
   addText: () => void;
-  updateTextProperty: (
-    property: string,
-    value: string | number | boolean
-  ) => void;
   setTextProperty: (
     property: keyof TextProperties,
     value: string | number
@@ -66,6 +64,7 @@ interface ICanvasStore {
   updateLayerStates: () => void;
   cleanupCanvas: () => void;
   destroyCanvas: () => void;
+  saveHistory: () => void;
 }
 
 export const useCanvasStore = create<ICanvasStore>()(
@@ -77,6 +76,8 @@ export const useCanvasStore = create<ICanvasStore>()(
         originalImageDimensions: null,
         scaleFactor: 1,
         activeObject: null,
+        history: [],
+        historyIndex: -1,
         textProperties: {
           fontFamily: "Arial",
           fontSize: 24,
@@ -226,6 +227,7 @@ export const useCanvasStore = create<ICanvasStore>()(
               originalImageDimensions: originalDimensions,
               scaleFactor: scaleFactor,
             });
+            get().saveHistory();
           } catch (error) {
             console.error("Error loading background image:", error);
           }
@@ -253,28 +255,7 @@ export const useCanvasStore = create<ICanvasStore>()(
           canvas.add(text);
           canvas.setActiveObject(text);
           set({ activeObject: text });
-        },
-
-        updateTextProperty: (
-          property: string,
-          value: string | number | boolean
-        ) => {
-          const { canvas, activeObject, textProperties } = get();
-          if (!canvas || !activeObject || activeObject.type !== "textbox")
-            return;
-
-          activeObject.set(property, value);
-          canvas.requestRenderAll();
-
-          // Update store state for supported properties
-          if (property in textProperties) {
-            set({
-              textProperties: {
-                ...textProperties,
-                [property]: value,
-              },
-            });
-          }
+          get().saveHistory();
         },
 
         setTextProperty: (
@@ -327,6 +308,7 @@ export const useCanvasStore = create<ICanvasStore>()(
             opacity: textProperties.opacity,
           });
           canvas.requestRenderAll();
+          get().saveHistory();
         },
 
         deleteActiveObject: () => {
@@ -336,6 +318,7 @@ export const useCanvasStore = create<ICanvasStore>()(
           canvas.remove(activeObject);
           canvas.requestRenderAll();
           set({ activeObject: null });
+          get().saveHistory();
         },
 
         moveObjectForward: () => {
@@ -345,6 +328,7 @@ export const useCanvasStore = create<ICanvasStore>()(
           canvas.bringObjectForward(activeObject);
           canvas.requestRenderAll();
           get().updateLayerStates();
+          get().saveHistory();
         },
 
         moveObjectBackward: () => {
@@ -354,6 +338,7 @@ export const useCanvasStore = create<ICanvasStore>()(
           canvas.sendObjectBackwards(activeObject);
           canvas.requestRenderAll();
           get().updateLayerStates();
+          get().saveHistory();
         },
 
         moveObjectToFront: () => {
@@ -363,6 +348,7 @@ export const useCanvasStore = create<ICanvasStore>()(
           canvas.bringObjectToFront(activeObject);
           canvas.requestRenderAll();
           get().updateLayerStates();
+          get().saveHistory();
         },
 
         moveObjectToBack: () => {
@@ -388,6 +374,7 @@ export const useCanvasStore = create<ICanvasStore>()(
 
           canvas.requestRenderAll();
           get().updateLayerStates();
+          get().saveHistory();
         },
 
         alignObjectTop: () => {
@@ -397,6 +384,7 @@ export const useCanvasStore = create<ICanvasStore>()(
           activeObject.set({ top: 0 });
           activeObject.setCoords();
           canvas.requestRenderAll();
+          get().saveHistory();
         },
 
         alignObjectLeft: () => {
@@ -406,6 +394,7 @@ export const useCanvasStore = create<ICanvasStore>()(
           activeObject.set({ left: 0 });
           activeObject.setCoords();
           canvas.requestRenderAll();
+          get().saveHistory();
         },
 
         alignObjectMiddle: () => {
@@ -419,6 +408,7 @@ export const useCanvasStore = create<ICanvasStore>()(
           activeObject.set({ top });
           activeObject.setCoords();
           canvas.requestRenderAll();
+          get().saveHistory();
         },
 
         alignObjectCenter: () => {
@@ -432,6 +422,7 @@ export const useCanvasStore = create<ICanvasStore>()(
           activeObject.set({ left });
           activeObject.setCoords();
           canvas.requestRenderAll();
+          get().saveHistory();
         },
 
         alignObjectBottom: () => {
@@ -445,6 +436,7 @@ export const useCanvasStore = create<ICanvasStore>()(
           activeObject.set({ top });
           activeObject.setCoords();
           canvas.requestRenderAll();
+          get().saveHistory();
         },
 
         alignObjectRight: () => {
@@ -458,6 +450,7 @@ export const useCanvasStore = create<ICanvasStore>()(
           activeObject.set({ left });
           activeObject.setCoords();
           canvas.requestRenderAll();
+          get().saveHistory();
         },
 
         updateLayerStates: () => {
@@ -563,6 +556,23 @@ export const useCanvasStore = create<ICanvasStore>()(
               textAlign: TEXT_ALIGN.LEFT,
               opacity: 1,
             },
+          });
+
+          localStorage.removeItem("canvas-store"); // Clear persisted state
+        },
+        saveHistory: () => {
+          const { canvas, history, historyIndex } = get();
+          if (!canvas) return;
+
+          const serialized = JSON.stringify(canvas.toJSON());
+          const newHistory = [
+            ...history.slice(0, historyIndex + 1),
+            serialized,
+          ];
+
+          set({
+            history: newHistory.length > 20 ? newHistory.slice(1) : newHistory,
+            historyIndex: Math.min(newHistory.length - 1, 19),
           });
         },
       }),
