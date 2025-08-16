@@ -11,6 +11,7 @@ const Navbar = () => {
     history,
     historyIndex,
     destroyCanvas,
+    exportCanvas,
   } = useCanvasStore();
   return (
     <nav className="flex items-center p-4 h-[57px] bg-gradient-to-r from-[#00c4cc] to-[#7d2ae8]">
@@ -36,6 +37,14 @@ const Navbar = () => {
         disabled={historyIndex >= history.length - 1}
       >
         Redo
+      </button>
+
+      <button
+        onClick={exportCanvas}
+        className="ml-2 text-white border-2 border-white rounded px-4 py-2 hover:bg-white hover:text-green-500 hover:cursor-pointer disabled:bg-gray-400 disabled:cursor-not-allowed disabled:hover:bg-gray-400 disabled:hover:text-white"
+        disabled={!backgroundImage}
+      >
+        Export
       </button>
 
       <button
