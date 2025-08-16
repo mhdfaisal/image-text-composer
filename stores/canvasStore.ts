@@ -67,6 +67,7 @@ interface ICanvasStore {
   saveHistory: () => void;
   undo: () => void;
   redo: () => void;
+  exportCanvas: () => void;
   calculateCanvasDimensions: (
     imgWidth: number,
     imgHeight: number,
@@ -707,6 +708,35 @@ export const useCanvasStore = create<ICanvasStore>()(
             });
           } catch (error) {
             console.error("Error during redo operation:", error);
+          }
+        },
+
+        exportCanvas: () => {
+          const { canvas, originalImageDimensions } = get();
+          if (!canvas || !originalImageDimensions) return;
+
+          try {
+            // Calculate multiplier to scale up to original dimensions
+            const currentWidth = canvas.getWidth();
+            const exportMultiplier =
+              originalImageDimensions.width / currentWidth;
+
+            // Export with scaling multiplier
+            const dataURL = canvas.toDataURL({
+              format: "png",
+              quality: 1,
+              multiplier: exportMultiplier,
+            });
+
+            // Trigger download
+            const link = document.createElement("a");
+            link.download = `canvas-export-${Date.now()}.png`;
+            link.href = dataURL;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+          } catch (error) {
+            console.error("Error during canvas export:", error);
           }
         },
       }),
