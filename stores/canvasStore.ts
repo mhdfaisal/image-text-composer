@@ -676,14 +676,8 @@ export const useCanvasStore = create<ICanvasStore>()(
           const { canvas, history, historyIndex } = get();
           if (!canvas) return;
 
-          // Get all objects except background image (non-selectable objects)
-          const selectableObjects = canvas
-            .getObjects()
-            .filter((obj) => obj.selectable !== false && obj.evented !== false);
-
-          // Create a temporary canvas state with only selectable objects
+          // Save all objects including background image
           const canvasState = canvas.toJSON();
-          canvasState.objects = selectableObjects.map((obj) => obj.toObject());
 
           const serialized = JSON.stringify(canvasState);
           const newHistory = [
@@ -698,39 +692,13 @@ export const useCanvasStore = create<ICanvasStore>()(
         },
 
         undo: () => {
-          const { canvas, history, historyIndex, backgroundImage } = get();
+          const { canvas, history, historyIndex } = get();
           if (historyIndex <= 0 || !canvas) return;
 
           try {
             canvas.loadFromJSON(
               JSON.parse(history[historyIndex - 1]),
-              async () => {
-                // Recreate background image if it exists
-                if (backgroundImage) {
-                  try {
-                    const img = await fabric.FabricImage.fromURL(
-                      backgroundImage
-                    );
-                    const canvasWidth = canvas.getWidth();
-                    img.scaleToWidth(canvasWidth);
-                    img.set({
-                      selectable: false,
-                      evented: false,
-                      left: 0,
-                      top: 0,
-                      originX: "left",
-                      originY: "top",
-                    });
-                    canvas.add(img);
-                    canvas.sendObjectToBack(img);
-                  } catch (error) {
-                    console.error(
-                      "Error recreating background image during undo:",
-                      error
-                    );
-                  }
-                }
-
+              () => {
                 // Batch all state updates together
                 set({
                   historyIndex: historyIndex - 1,
@@ -754,39 +722,13 @@ export const useCanvasStore = create<ICanvasStore>()(
         },
 
         redo: () => {
-          const { canvas, history, historyIndex, backgroundImage } = get();
+          const { canvas, history, historyIndex } = get();
           if (historyIndex >= history.length - 1 || !canvas) return;
 
           try {
             canvas.loadFromJSON(
               JSON.parse(history[historyIndex + 1]),
-              async () => {
-                // Recreate background image if it exists
-                if (backgroundImage) {
-                  try {
-                    const img = await fabric.FabricImage.fromURL(
-                      backgroundImage
-                    );
-                    const canvasWidth = canvas.getWidth();
-                    img.scaleToWidth(canvasWidth);
-                    img.set({
-                      selectable: false,
-                      evented: false,
-                      left: 0,
-                      top: 0,
-                      originX: "left",
-                      originY: "top",
-                    });
-                    canvas.add(img);
-                    canvas.sendObjectToBack(img);
-                  } catch (error) {
-                    console.error(
-                      "Error recreating background image during redo:",
-                      error
-                    );
-                  }
-                }
-
+              () => {
                 set({
                   historyIndex: historyIndex + 1,
                   activeObject: null,
