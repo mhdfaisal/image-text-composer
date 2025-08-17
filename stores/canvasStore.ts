@@ -28,6 +28,7 @@ interface ICanvasStore {
   canMoveToBack: boolean;
   history: string[]; // Serialized canvas states
   historyIndex: number;
+  lastCanvasState: string | null;
 
   // Event handler references for cleanup
   eventHandlers: {
@@ -90,6 +91,7 @@ export const useCanvasStore = create<ICanvasStore>()(
         activeObject: null,
         history: [],
         historyIndex: -1,
+        lastCanvasState: null,
         textProperties: {
           fontFamily: "Arial",
           fontSize: 24,
@@ -201,79 +203,68 @@ export const useCanvasStore = create<ICanvasStore>()(
             },
           });
 
-          // Load from history if available
-          const {
-            history,
-            historyIndex,
-            originalImageDimensions,
-            backgroundImage,
-          } = get();
-          if (
-            history.length > 0 &&
-            historyIndex >= 0 &&
-            history[historyIndex]
-          ) {
+          // Load from lastCanvasState if available
+          const { lastCanvasState, originalImageDimensions, backgroundImage } =
+            get();
+          if (lastCanvasState) {
             try {
-              canvas.loadFromJSON(
-                JSON.parse(history[historyIndex]),
-                async () => {
-                  // Recalculate canvas dimensions and recreate background image
-                  if (originalImageDimensions && backgroundImage) {
-                    const { canvasWidth, canvasHeight, scaleFactor } =
-                      get().calculateCanvasDimensions(
-                        originalImageDimensions.width,
-                        originalImageDimensions.height,
-                        canvas
-                      );
-                    canvas.setDimensions({
-                      width: canvasWidth,
-                      height: canvasHeight,
+              canvas.loadFromJSON(JSON.parse(lastCanvasState), async () => {
+                // Recalculate canvas dimensions and recreate background image
+                if (originalImageDimensions && backgroundImage) {
+                  const { canvasWidth, canvasHeight, scaleFactor } =
+                    get().calculateCanvasDimensions(
+                      originalImageDimensions.width,
+                      originalImageDimensions.height,
+                      canvas
+                    );
+                  canvas.setDimensions({
+                    width: canvasWidth,
+                    height: canvasHeight,
+                  });
+
+                  // Update scale factor in store
+                  set({ scaleFactor });
+
+                  // Recreate background image from stored URL
+                  try {
+                    const img = await fabric.FabricImage.fromURL(
+                      backgroundImage
+                    );
+                    img.scaleToWidth(canvasWidth);
+                    img.set({
+                      selectable: false,
+                      evented: false,
+                      left: 0,
+                      top: 0,
+                      originX: "left",
+                      originY: "top",
                     });
-
-                    // Update scale factor in store
-                    set({ scaleFactor });
-
-                    // Recreate background image from stored URL
-                    try {
-                      const img = await fabric.FabricImage.fromURL(
-                        backgroundImage
-                      );
-                      img.scaleToWidth(canvasWidth);
-                      img.set({
-                        selectable: false,
-                        evented: false,
-                        left: 0,
-                        top: 0,
-                        originX: "left",
-                        originY: "top",
-                      });
-                      canvas.add(img);
-                      canvas.sendObjectToBack(img);
-                    } catch (error) {
-                      console.error(
-                        "Error recreating background image:",
-                        error
-                      );
-                    }
+                    canvas.add(img);
+                    canvas.sendObjectToBack(img);
+                  } catch (error) {
+                    console.error("Error recreating background image:", error);
                   }
-
-                  // Ensure all objects have proper coordinates
-                  canvas.getObjects().forEach((obj) => {
-                    obj.setCoords();
-                  });
-
-                  // Update layer states and render
-                  get().updateLayerStates();
-
-                  fabric.util.requestAnimFrame(() => {
-                    canvas.renderAll();
-                  });
                 }
-              );
+
+                // Ensure all objects have proper coordinates
+                canvas.getObjects().forEach((obj) => {
+                  obj.setCoords();
+                });
+
+                // Update layer states and render
+                get().updateLayerStates();
+
+                fabric.util.requestAnimFrame(() => {
+                  canvas.renderAll();
+                });
+              });
             } catch (error) {
-              console.error("Error loading canvas from history:", error);
-              // Clear corrupted history if loading fails
-              set({ history: [], historyIndex: -1 });
+              console.error(
+                "Error loading canvas from lastCanvasState:",
+                error
+              );
+              // Clear corrupted lastCanvasState if loading fails
+              set({ lastCanvasState: null });
             }
           }
         },
@@ -658,6 +649,7 @@ export const useCanvasStore = create<ICanvasStore>()(
             scaleFactor: 1,
             history: [],
             historyIndex: -1,
+            lastCanvasState: null,
             textProperties: {
               fontFamily: "Arial",
               fontSize: 24,
@@ -688,6 +680,7 @@ export const useCanvasStore = create<ICanvasStore>()(
           set({
             history: newHistory.length > 20 ? newHistory.slice(1) : newHistory,
             historyIndex: Math.min(newHistory.length - 1, 19),
+            lastCanvasState: serialized,
           });
         },
 
@@ -696,26 +689,23 @@ export const useCanvasStore = create<ICanvasStore>()(
           if (historyIndex <= 0 || !canvas) return;
 
           try {
-            canvas.loadFromJSON(
-              JSON.parse(history[historyIndex - 1]),
-              () => {
-                // Batch all state updates together
-                set({
-                  historyIndex: historyIndex - 1,
-                  activeObject: null,
-                });
+            canvas.loadFromJSON(JSON.parse(history[historyIndex - 1]), () => {
+              // Batch all state updates together
+              set({
+                historyIndex: historyIndex - 1,
+                activeObject: null,
+              });
 
-                canvas.getObjects().forEach((obj) => {
-                  obj.setCoords();
-                });
+              canvas.getObjects().forEach((obj) => {
+                obj.setCoords();
+              });
 
-                get().updateLayerStates();
+              get().updateLayerStates();
 
-                fabric.util.requestAnimFrame(() => {
-                  canvas.renderAll();
-                });
-              }
-            );
+              fabric.util.requestAnimFrame(() => {
+                canvas.renderAll();
+              });
+            });
           } catch (error) {
             console.error("Error during undo operation:", error);
           }
@@ -726,26 +716,23 @@ export const useCanvasStore = create<ICanvasStore>()(
           if (historyIndex >= history.length - 1 || !canvas) return;
 
           try {
-            canvas.loadFromJSON(
-              JSON.parse(history[historyIndex + 1]),
-              () => {
-                set({
-                  historyIndex: historyIndex + 1,
-                  activeObject: null,
-                });
+            canvas.loadFromJSON(JSON.parse(history[historyIndex + 1]), () => {
+              set({
+                historyIndex: historyIndex + 1,
+                activeObject: null,
+              });
 
-                // Ensure all objects have proper coordinates
-                canvas.getObjects().forEach((obj) => {
-                  obj.setCoords();
-                });
+              // Ensure all objects have proper coordinates
+              canvas.getObjects().forEach((obj) => {
+                obj.setCoords();
+              });
 
-                get().updateLayerStates();
+              get().updateLayerStates();
 
-                fabric.util.requestAnimFrame(() => {
-                  canvas.renderAll();
-                });
-              }
-            );
+              fabric.util.requestAnimFrame(() => {
+                canvas.renderAll();
+              });
+            });
           } catch (error) {
             console.error("Error during redo operation:", error);
           }
@@ -783,6 +770,15 @@ export const useCanvasStore = create<ICanvasStore>()(
       {
         name: "canvas-store",
         storage: createJSONStorage(() => localStorage),
+        partialize: (state) =>
+          Object.fromEntries(
+            Object.entries(state).filter(
+              ([key]) =>
+                key !== "history" &&
+                key !== "historyIndex" &&
+                key !== "activeObject"
+            )
+          ),
       }
     )
   )
