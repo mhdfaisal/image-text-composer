@@ -622,6 +622,35 @@ export const useCanvasStore = create<ICanvasStore>()(
 
           canvas.setDimensions({ width: 0, height: 0 });
 
+          // Get references to both canvas elements
+          const lowerCanvas = canvas.getElement();
+          const upperCanvas = (
+            canvas as fabric.Canvas & { upperCanvasEl?: HTMLCanvasElement }
+          ).upperCanvasEl;
+
+          // Reset lower canvas dimensions
+          if (lowerCanvas) {
+            lowerCanvas.width = 0;
+            lowerCanvas.height = 0;
+            lowerCanvas.style.width = "0px";
+            lowerCanvas.style.height = "0px";
+          }
+
+          // Reset upper canvas dimensions
+          if (upperCanvas) {
+            upperCanvas.width = 0;
+            upperCanvas.height = 0;
+            upperCanvas.style.width = "0px";
+            upperCanvas.style.height = "0px";
+          }
+
+          // Set wrapper container dimensions to 0x0
+          const container = lowerCanvas?.parentElement;
+          if (container) {
+            container.style.width = "0px";
+            container.style.height = "0px";
+          }
+
           set({
             activeObject: null,
             backgroundImage: null,
@@ -640,13 +669,6 @@ export const useCanvasStore = create<ICanvasStore>()(
               opacity: 1,
             },
           });
-
-          // Explicitly set CSS styles to zero dimensions
-          const container = canvas.getElement().parentElement;
-          if (container) {
-            container.style.width = "0px";
-            container.style.height = "0px";
-          }
 
           localStorage.removeItem("canvas-store"); // Clear persisted state
         },
