@@ -69,6 +69,13 @@ interface ICanvasStore {
   undo: () => void;
   redo: () => void;
   exportCanvas: () => void;
+  nudgeActiveObject: (
+    direction: "up" | "down" | "left" | "right",
+    distance?: number
+  ) => void;
+  snapToHorizontalCenter: () => void;
+  snapToVerticalCenter: () => void;
+  snapToBothCenters: () => void;
   calculateCanvasDimensions: (
     imgWidth: number,
     imgHeight: number,
@@ -765,6 +772,62 @@ export const useCanvasStore = create<ICanvasStore>()(
           } catch (error) {
             console.error("Error during canvas export:", error);
           }
+        },
+
+        nudgeActiveObject: (
+          direction: "up" | "down" | "left" | "right",
+          distance: number = 1
+        ) => {
+          const { canvas, activeObject } = get();
+          if (!canvas || !activeObject) return;
+
+          const currentLeft = activeObject.left || 0;
+          const currentTop = activeObject.top || 0;
+
+          switch (direction) {
+            case "up":
+              activeObject.set({ top: currentTop - distance });
+              break;
+            case "down":
+              activeObject.set({ top: currentTop + distance });
+              break;
+            case "left":
+              activeObject.set({ left: currentLeft - distance });
+              break;
+            case "right":
+              activeObject.set({ left: currentLeft + distance });
+              break;
+          }
+
+          activeObject.setCoords();
+          canvas.requestRenderAll();
+          get().saveHistory();
+        },
+
+        snapToHorizontalCenter: () => {
+          get().alignObjectCenter();
+        },
+
+        snapToVerticalCenter: () => {
+          get().alignObjectMiddle();
+        },
+
+        snapToBothCenters: () => {
+          const { canvas, activeObject } = get();
+          if (!canvas || !activeObject) return;
+
+          const canvasWidth = canvas.getWidth();
+          const canvasHeight = canvas.getHeight();
+          const objectWidth = activeObject.getScaledWidth();
+          const objectHeight = activeObject.getScaledHeight();
+
+          const left = (canvasWidth - objectWidth) / 2;
+          const top = (canvasHeight - objectHeight) / 2;
+
+          activeObject.set({ left, top });
+          activeObject.setCoords();
+          canvas.requestRenderAll();
+          get().saveHistory();
         },
       }),
       {

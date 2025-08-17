@@ -2,12 +2,16 @@
 
 import React, { useEffect, useRef } from "react";
 import { useCanvasStore } from "@/stores/canvasStore";
+import useKeyboardNavigation from "@/hooks/useKeyboardNavigation";
 
 import ImageUploader from "@/components/ImageUploader";
 
 const CanvasEditor = () => {
   const { backgroundImage, initCanvas } = useCanvasStore();
   const canvasEl = useRef<HTMLCanvasElement>(null);
+
+  // Enable keyboard navigation for text objects
+  useKeyboardNavigation();
 
   useEffect(() => {
     if (canvasEl.current) {
