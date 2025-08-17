@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useCanvasStore } from "@/stores/canvasStore";
 import useHandleOutsidePopUpClick from "@/hooks/useHandleOutsidePopUpClick";
+import { EyeIcon } from "@heroicons/react/24/outline";
 
 const OpacityButton: React.FC = () => {
   const { textProperties, setTextProperty, activeObject } = useCanvasStore();
@@ -29,14 +30,17 @@ const OpacityButton: React.FC = () => {
         ref={buttonRef}
         onClick={togglePopup}
         disabled={!activeObject || activeObject.type !== "textbox"}
-        className={`py-[2px] px-2 border-1 rounded text-xs ${
+        className={`p-2 border rounded-md hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
           isPopupOpen
-            ? "bg-blue-100 border-blue-300"
-            : "border-gray-300 hover:border-gray-400"
-        } disabled:opacity-50 disabled:cursor-not-allowed`}
+            ? "bg-blue-100 border-blue-300 text-blue-600"
+            : "border-gray-300 text-gray-600"
+        }`}
         title={`Opacity: ${opacityPercentage}%`}
       >
-        {opacityPercentage}%
+        <div className="flex items-center gap-1">
+          <EyeIcon className="w-4 h-4" />
+          <span className="text-xs">{opacityPercentage}%</span>
+        </div>
       </button>
 
       {isPopupOpen && (

@@ -20,19 +20,41 @@ const TextPropertiesPanel = () => {
   if (!activeObject) return null;
 
   return (
-    <div className="bg-white rounded-sm w-full py-0.5 px-2 flex items-center">
-      <FontFamilySelector />
-      <FontSizeInput />
-      <ColorPicker />
-      <OpacityButton />
-      <div className="flex">
+    <div className="bg-white rounded-lg shadow-sm w-full py-2 px-3 flex items-center justify-center gap-2">
+      {/* Font Controls */}
+      <div className="flex items-center gap-2">
+        <FontFamilySelector />
+        <FontSizeInput />
+      </div>
+      
+      {/* Visual separator */}
+      <div className="w-px h-6 bg-gray-200" />
+      
+      {/* Color & Opacity Controls */}
+      <div className="flex items-center gap-2">
+        <ColorPicker />
+        <OpacityButton />
+      </div>
+      
+      {/* Visual separator */}
+      <div className="w-px h-6 bg-gray-200" />
+      
+      {/* Text Formatting Controls */}
+      <div className="flex items-center gap-1">
         <BoldButton />
         <ItalicButton />
-        <TextAlignButton />
         <UnderlineButton />
+        <TextAlignButton />
       </div>
-      <PositionButton />
-      <DeleteButton />
+      
+      {/* Visual separator */}
+      <div className="w-px h-6 bg-gray-200" />
+      
+      {/* Action Controls */}
+      <div className="flex items-center gap-2">
+        <PositionButton />
+        <DeleteButton />
+      </div>
     </div>
   );
 };

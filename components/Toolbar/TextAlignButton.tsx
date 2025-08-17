@@ -7,6 +7,11 @@ import {
   TextAlign,
   TEXT_ALIGN_VALUES,
 } from "@/constants/textAlignment";
+import { 
+  Bars3Icon,
+  Bars3CenterLeftIcon, 
+  Bars3BottomRightIcon 
+} from "@heroicons/react/24/outline";
 
 const TextAlignButton: React.FC = () => {
   const { textProperties, setTextProperty, activeObject } = useCanvasStore();
@@ -24,27 +29,25 @@ const TextAlignButton: React.FC = () => {
   const getAlignIcon = () => {
     switch (textAlign) {
       case TEXT_ALIGN.LEFT:
-        return "LeftIcon";
+        return <Bars3Icon className="w-4 h-4" />;
       case TEXT_ALIGN.CENTER:
-        return "CenterIcon";
+        return <Bars3CenterLeftIcon className="w-4 h-4" />;
       case TEXT_ALIGN.RIGHT:
-        return "RightIcon";
+        return <Bars3BottomRightIcon className="w-4 h-4" />;
       default:
-        return "LeftIcon";
+        return <Bars3Icon className="w-4 h-4" />;
     }
   };
 
   return (
-    <div className="">
-      <button
-        onClick={cycleTextAlign}
-        disabled={!activeObject || activeObject.type !== "textbox"}
-        className="py-[4px] px-[4px] border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed text-sm font-mono"
-        title={`Text alignment: ${textAlign}`}
-      >
-        {getAlignIcon()}
-      </button>
-    </div>
+    <button
+      onClick={cycleTextAlign}
+      disabled={!activeObject || activeObject.type !== "textbox"}
+      className="p-2 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-gray-600"
+      title={`Text alignment: ${textAlign}`}
+    >
+      {getAlignIcon()}
+    </button>
   );
 };
 

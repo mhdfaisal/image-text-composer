@@ -58,6 +58,7 @@ const FontFamilySelector: React.FC = () => {
         onClick={() => setIsDropdownOpen(!isDropdownOpen)}
         className="w-full border border-gray-300 rounded p-2 text-left focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white hover:bg-gray-50 flex items-center justify-between"
         style={{ fontFamily: currentFont }}
+        title={`Current font: ${currentFontData?.display || currentFont || "Select Font"}`}
       >
         <span className="truncate">
           {currentFontData?.display || currentFont || "Select Font"}

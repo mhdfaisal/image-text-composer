@@ -12,7 +12,7 @@ const ColorPicker: React.FC = () => {
   };
 
   return (
-    <div className="h-9 w-9 rounded-full border-1 border-gray-300 overflow-hidden">
+    <div className="h-9 w-9 rounded-md border border-gray-300 overflow-hidden hover:border-gray-400 transition-colors" title={`Text color: ${currentColor}`}>
       <input
         type="color"
         value={currentColor}

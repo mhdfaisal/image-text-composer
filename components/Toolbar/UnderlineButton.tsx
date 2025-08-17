@@ -2,6 +2,7 @@
 
 import React from "react";
 import { useCanvasStore } from "@/stores/canvasStore";
+import { UnderlineIcon } from "@heroicons/react/24/outline";
 
 const UnderlineButton: React.FC = () => {
   const { textProperties, setTextProperty } = useCanvasStore();
@@ -13,16 +14,15 @@ const UnderlineButton: React.FC = () => {
   };
 
   return (
-    <div className="">
-      <button
-        onClick={handleUnderlineToggle}
-        className={`py-[2px] px-2 border-1 rounded underline ${
-          isUnderlined ? "bg-blue-100 border-blue-300" : "border-gray-300"
-        }`}
-      >
-        U
-      </button>
-    </div>
+    <button
+      onClick={handleUnderlineToggle}
+      className={`p-2 border rounded-md hover:bg-gray-50 transition-colors ${
+        isUnderlined ? "bg-blue-100 border-blue-300 text-blue-600" : "border-gray-300 text-gray-600"
+      }`}
+      title="Underline"
+    >
+      <UnderlineIcon className="w-4 h-4" />
+    </button>
   );
 };
 

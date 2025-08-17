@@ -2,6 +2,7 @@
 
 import React from "react";
 import { useCanvasStore } from "@/stores/canvasStore";
+import { ItalicIcon } from "@heroicons/react/24/outline";
 
 const ItalicButton: React.FC = () => {
   const { textProperties, setTextProperty } = useCanvasStore();
@@ -13,16 +14,15 @@ const ItalicButton: React.FC = () => {
   };
 
   return (
-    <div className="">
-      <button
-        onClick={handleItalicToggle}
-        className={`py-[2px] px-[11px] border-1 rounded italic ${
-          isItalic ? "bg-blue-100 border-blue-300" : "border-gray-300"
-        }`}
-      >
-        I
-      </button>
-    </div>
+    <button
+      onClick={handleItalicToggle}
+      className={`p-2 border rounded-md hover:bg-gray-50 transition-colors ${
+        isItalic ? "bg-blue-100 border-blue-300 text-blue-600" : "border-gray-300 text-gray-600"
+      }`}
+      title="Italic"
+    >
+      <ItalicIcon className="w-4 h-4" />
+    </button>
   );
 };
 

@@ -2,6 +2,7 @@
 
 import React from "react";
 import { useCanvasStore } from "@/stores/canvasStore";
+import { HashtagIcon } from "@heroicons/react/24/outline";
 
 const FontSizeInput: React.FC = () => {
   const { textProperties, setTextProperty } = useCanvasStore();
@@ -15,14 +16,18 @@ const FontSizeInput: React.FC = () => {
   };
 
   return (
-    <div className="">
+    <div className="relative">
+      <div className="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400">
+        <HashtagIcon className="w-4 h-4" />
+      </div>
       <input
         type="number"
         value={currentFontSize}
         onChange={handleFontSizeChange}
-        className="w-full border border-gray-300 rounded p-[2px] focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+        className="w-16 border border-gray-300 rounded-md pl-8 pr-2 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
         min="8"
         max="144"
+        title={`Font size: ${currentFontSize}px`}
       />
     </div>
   );

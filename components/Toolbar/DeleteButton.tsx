@@ -2,6 +2,7 @@
 
 import React from "react";
 import { useCanvasStore } from "@/stores/canvasStore";
+import { TrashIcon } from "@heroicons/react/24/outline";
 
 const DeleteButton: React.FC = () => {
   const { activeObject, deleteActiveObject } = useCanvasStore();
@@ -11,16 +12,14 @@ const DeleteButton: React.FC = () => {
   };
 
   return (
-    <div className="">
-      <button
-        onClick={handleDelete}
-        disabled={!activeObject}
-        className="py-[2px] px-2 border border-red-300 rounded bg-red-50 text-red-600 hover:bg-red-100 focus:ring-2 focus:ring-red-500 focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
-        title="Delete object"
-      >
-        🗑️
-      </button>
-    </div>
+    <button
+      onClick={handleDelete}
+      disabled={!activeObject}
+      className="p-2 border border-red-300 rounded-md bg-red-50 text-red-600 hover:bg-red-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      title="Delete object"
+    >
+      <TrashIcon className="w-4 h-4" />
+    </button>
   );
 };
 

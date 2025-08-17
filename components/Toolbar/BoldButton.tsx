@@ -2,6 +2,7 @@
 
 import React from "react";
 import { useCanvasStore } from "@/stores/canvasStore";
+import { BoldIcon } from "@heroicons/react/24/outline";
 
 const BoldButton: React.FC = () => {
   const { textProperties, setTextProperty } = useCanvasStore();
@@ -13,16 +14,15 @@ const BoldButton: React.FC = () => {
   };
 
   return (
-    <div className="">
-      <button
-        onClick={handleBoldToggle}
-        className={`py-[2px] px-2 border-1 rounded font-bold ${
-          isBold ? "bg-blue-100 border-blue-300" : "border-gray-300"
-        }`}
-      >
-        B
-      </button>
-    </div>
+    <button
+      onClick={handleBoldToggle}
+      className={`p-2 border rounded-md hover:bg-gray-50 transition-colors ${
+        isBold ? "bg-blue-100 border-blue-300 text-blue-600" : "border-gray-300 text-gray-600"
+      }`}
+      title="Bold"
+    >
+      <BoldIcon className="w-4 h-4" />
+    </button>
   );
 };
 

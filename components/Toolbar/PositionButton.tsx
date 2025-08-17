@@ -3,6 +3,7 @@
 import React, { useState, useRef } from "react";
 import ArrangeTab from "./ArrangeTab";
 import useHandleOutsidePopUpClick from "@/hooks/useHandleOutsidePopUpClick";
+import { RectangleStackIcon } from "@heroicons/react/24/outline";
 
 const PositionButton: React.FC = () => {
   const [isPopupOpen, setIsPopupOpen] = useState(false);
@@ -21,13 +22,14 @@ const PositionButton: React.FC = () => {
       <button
         ref={buttonRef}
         onClick={togglePopup}
-        className={`py-[2px] px-2 border-1 rounded text-xs ${
+        className={`p-2 border rounded-md hover:bg-gray-50 transition-colors ${
           isPopupOpen
-            ? "bg-blue-100 border-blue-300"
-            : "border-gray-300 hover:border-gray-400"
+            ? "bg-blue-100 border-blue-300 text-blue-600"
+            : "border-gray-300 text-gray-600"
         }`}
+        title="Position & Arrange"
       >
-        Position
+        <RectangleStackIcon className="w-4 h-4" />
       </button>
 
       {isPopupOpen && (
