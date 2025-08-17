@@ -1,15 +1,34 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { useCanvasStore } from "@/stores/canvasStore";
 import { TrashIcon } from "@heroicons/react/24/outline";
 
 const DeleteButton: React.FC = () => {
   const { activeObject, deleteActiveObject } = useCanvasStore();
 
-  const handleDelete = () => {
-    deleteActiveObject();
-  };
+  const handleDelete = React.useCallback(() => {
+    if (activeObject) {
+      deleteActiveObject();
+    }
+  }, [activeObject, deleteActiveObject]);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (
+        (event.key === "Delete" || event.key === "Backspace") &&
+        activeObject
+      ) {
+        event.preventDefault();
+        handleDelete();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [handleDelete, activeObject]);
 
   return (
     <button
