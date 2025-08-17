@@ -668,8 +668,8 @@ export const useCanvasStore = create<ICanvasStore>()(
           const { canvas, history, historyIndex } = get();
           if (!canvas) return;
 
-          // Save all objects including background image
-          const canvasState = canvas.toJSON();
+          // Save all objects including background image with selectable and evented properties
+          const canvasState = canvas.toObject(["selectable", "evented"]);
 
           const serialized = JSON.stringify(canvasState);
           const newHistory = [
