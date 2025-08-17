@@ -202,61 +202,74 @@ export const useCanvasStore = create<ICanvasStore>()(
           });
 
           // Load from history if available
-          const { history, historyIndex, originalImageDimensions, backgroundImage } = get();
+          const {
+            history,
+            historyIndex,
+            originalImageDimensions,
+            backgroundImage,
+          } = get();
           if (
             history.length > 0 &&
             historyIndex >= 0 &&
             history[historyIndex]
           ) {
             try {
-              canvas.loadFromJSON(JSON.parse(history[historyIndex]), async () => {
-                // Recalculate canvas dimensions and recreate background image
-                if (originalImageDimensions && backgroundImage) {
-                  const { canvasWidth, canvasHeight, scaleFactor } =
-                    get().calculateCanvasDimensions(
-                      originalImageDimensions.width,
-                      originalImageDimensions.height,
-                      canvas
-                    );
-                  canvas.setDimensions({
-                    width: canvasWidth,
-                    height: canvasHeight,
+              canvas.loadFromJSON(
+                JSON.parse(history[historyIndex]),
+                async () => {
+                  // Recalculate canvas dimensions and recreate background image
+                  if (originalImageDimensions && backgroundImage) {
+                    const { canvasWidth, canvasHeight, scaleFactor } =
+                      get().calculateCanvasDimensions(
+                        originalImageDimensions.width,
+                        originalImageDimensions.height,
+                        canvas
+                      );
+                    canvas.setDimensions({
+                      width: canvasWidth,
+                      height: canvasHeight,
+                    });
+
+                    // Update scale factor in store
+                    set({ scaleFactor });
+
+                    // Recreate background image from stored URL
+                    try {
+                      const img = await fabric.FabricImage.fromURL(
+                        backgroundImage
+                      );
+                      img.scaleToWidth(canvasWidth);
+                      img.set({
+                        selectable: false,
+                        evented: false,
+                        left: 0,
+                        top: 0,
+                        originX: "left",
+                        originY: "top",
+                      });
+                      canvas.add(img);
+                      canvas.sendObjectToBack(img);
+                    } catch (error) {
+                      console.error(
+                        "Error recreating background image:",
+                        error
+                      );
+                    }
+                  }
+
+                  // Ensure all objects have proper coordinates
+                  canvas.getObjects().forEach((obj) => {
+                    obj.setCoords();
                   });
 
-                  // Update scale factor in store
-                  set({ scaleFactor });
-                  
-                  // Recreate background image from stored URL
-                  try {
-                    const img = await fabric.FabricImage.fromURL(backgroundImage);
-                    img.scaleToWidth(canvasWidth);
-                    img.set({
-                      selectable: false,
-                      evented: false,
-                      left: 0,
-                      top: 0,
-                      originX: "left",
-                      originY: "top",
-                    });
-                    canvas.add(img);
-                    canvas.sendObjectToBack(img);
-                  } catch (error) {
-                    console.error("Error recreating background image:", error);
-                  }
+                  // Update layer states and render
+                  get().updateLayerStates();
+
+                  fabric.util.requestAnimFrame(() => {
+                    canvas.renderAll();
+                  });
                 }
-
-                // Ensure all objects have proper coordinates
-                canvas.getObjects().forEach((obj) => {
-                  obj.setCoords();
-                });
-
-                // Update layer states and render
-                get().updateLayerStates();
-
-                fabric.util.requestAnimFrame(() => {
-                  canvas.renderAll();
-                });
-              });
+              );
             } catch (error) {
               console.error("Error loading canvas from history:", error);
               // Clear corrupted history if loading fails
@@ -607,17 +620,9 @@ export const useCanvasStore = create<ICanvasStore>()(
           const { canvas } = get();
           if (!canvas) return;
 
-          // Remove event listeners
-          get().cleanupCanvas();
-
           canvas.setDimensions({ width: 0, height: 0 });
 
-          // Dispose of canvas
-          canvas.dispose();
-
-          // Clear all canvas-related state
           set({
-            canvas: null,
             activeObject: null,
             backgroundImage: null,
             originalImageDimensions: null,
@@ -635,6 +640,13 @@ export const useCanvasStore = create<ICanvasStore>()(
               opacity: 1,
             },
           });
+
+          // Explicitly set CSS styles to zero dimensions
+          const container = canvas.getElement().parentElement;
+          if (container) {
+            container.style.width = "0px";
+            container.style.height = "0px";
+          }
 
           localStorage.removeItem("canvas-store"); // Clear persisted state
         },
@@ -668,44 +680,52 @@ export const useCanvasStore = create<ICanvasStore>()(
           if (historyIndex <= 0 || !canvas) return;
 
           try {
-            canvas.loadFromJSON(JSON.parse(history[historyIndex - 1]), async () => {
-              // Recreate background image if it exists
-              if (backgroundImage) {
-                try {
-                  const img = await fabric.FabricImage.fromURL(backgroundImage);
-                  const canvasWidth = canvas.getWidth();
-                  img.scaleToWidth(canvasWidth);
-                  img.set({
-                    selectable: false,
-                    evented: false,
-                    left: 0,
-                    top: 0,
-                    originX: "left",
-                    originY: "top",
-                  });
-                  canvas.add(img);
-                  canvas.sendObjectToBack(img);
-                } catch (error) {
-                  console.error("Error recreating background image during undo:", error);
+            canvas.loadFromJSON(
+              JSON.parse(history[historyIndex - 1]),
+              async () => {
+                // Recreate background image if it exists
+                if (backgroundImage) {
+                  try {
+                    const img = await fabric.FabricImage.fromURL(
+                      backgroundImage
+                    );
+                    const canvasWidth = canvas.getWidth();
+                    img.scaleToWidth(canvasWidth);
+                    img.set({
+                      selectable: false,
+                      evented: false,
+                      left: 0,
+                      top: 0,
+                      originX: "left",
+                      originY: "top",
+                    });
+                    canvas.add(img);
+                    canvas.sendObjectToBack(img);
+                  } catch (error) {
+                    console.error(
+                      "Error recreating background image during undo:",
+                      error
+                    );
+                  }
                 }
+
+                // Batch all state updates together
+                set({
+                  historyIndex: historyIndex - 1,
+                  activeObject: null,
+                });
+
+                canvas.getObjects().forEach((obj) => {
+                  obj.setCoords();
+                });
+
+                get().updateLayerStates();
+
+                fabric.util.requestAnimFrame(() => {
+                  canvas.renderAll();
+                });
               }
-
-              // Batch all state updates together
-              set({
-                historyIndex: historyIndex - 1,
-                activeObject: null,
-              });
-
-              canvas.getObjects().forEach((obj) => {
-                obj.setCoords();
-              });
-
-              get().updateLayerStates();
-
-              fabric.util.requestAnimFrame(() => {
-                canvas.renderAll();
-              });
-            });
+            );
           } catch (error) {
             console.error("Error during undo operation:", error);
           }
@@ -716,44 +736,52 @@ export const useCanvasStore = create<ICanvasStore>()(
           if (historyIndex >= history.length - 1 || !canvas) return;
 
           try {
-            canvas.loadFromJSON(JSON.parse(history[historyIndex + 1]), async () => {
-              // Recreate background image if it exists
-              if (backgroundImage) {
-                try {
-                  const img = await fabric.FabricImage.fromURL(backgroundImage);
-                  const canvasWidth = canvas.getWidth();
-                  img.scaleToWidth(canvasWidth);
-                  img.set({
-                    selectable: false,
-                    evented: false,
-                    left: 0,
-                    top: 0,
-                    originX: "left",
-                    originY: "top",
-                  });
-                  canvas.add(img);
-                  canvas.sendObjectToBack(img);
-                } catch (error) {
-                  console.error("Error recreating background image during redo:", error);
+            canvas.loadFromJSON(
+              JSON.parse(history[historyIndex + 1]),
+              async () => {
+                // Recreate background image if it exists
+                if (backgroundImage) {
+                  try {
+                    const img = await fabric.FabricImage.fromURL(
+                      backgroundImage
+                    );
+                    const canvasWidth = canvas.getWidth();
+                    img.scaleToWidth(canvasWidth);
+                    img.set({
+                      selectable: false,
+                      evented: false,
+                      left: 0,
+                      top: 0,
+                      originX: "left",
+                      originY: "top",
+                    });
+                    canvas.add(img);
+                    canvas.sendObjectToBack(img);
+                  } catch (error) {
+                    console.error(
+                      "Error recreating background image during redo:",
+                      error
+                    );
+                  }
                 }
+
+                set({
+                  historyIndex: historyIndex + 1,
+                  activeObject: null,
+                });
+
+                // Ensure all objects have proper coordinates
+                canvas.getObjects().forEach((obj) => {
+                  obj.setCoords();
+                });
+
+                get().updateLayerStates();
+
+                fabric.util.requestAnimFrame(() => {
+                  canvas.renderAll();
+                });
               }
-
-              set({
-                historyIndex: historyIndex + 1,
-                activeObject: null,
-              });
-
-              // Ensure all objects have proper coordinates
-              canvas.getObjects().forEach((obj) => {
-                obj.setCoords();
-              });
-
-              get().updateLayerStates();
-
-              fabric.util.requestAnimFrame(() => {
-                canvas.renderAll();
-              });
-            });
+            );
           } catch (error) {
             console.error("Error during redo operation:", error);
           }
