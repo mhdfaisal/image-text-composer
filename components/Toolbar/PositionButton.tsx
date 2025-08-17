@@ -63,7 +63,6 @@ const PositionButton: React.FC = () => {
           </div>
 
           {tab === "arrange" && <ArrangeTab />}
-          {tab === "layers" && <LayersTab />}
         </div>
       )}
     </div>
