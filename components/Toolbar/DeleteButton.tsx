@@ -19,6 +19,23 @@ const DeleteButton: React.FC = () => {
         (event.key === "Delete" || event.key === "Backspace") &&
         activeObject
       ) {
+        const focusedElement = document.activeElement;
+        if (
+          focusedElement &&
+          (focusedElement.tagName === "INPUT" ||
+            focusedElement.tagName === "TEXTAREA" ||
+            focusedElement.getAttribute("contenteditable") === "true")
+        ) {
+          return;
+        }
+
+        if (activeObject.type === "textbox") {
+          const textbox = activeObject as { isEditing?: boolean };
+          if (textbox.isEditing) {
+            return;
+          }
+        }
+
         event.preventDefault();
         handleDelete();
       }
