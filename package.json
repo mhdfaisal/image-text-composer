@@ -12,7 +12,7 @@
     "@heroicons/react": "^2.2.0",
     "@types/webfontloader": "^1.6.38",
     "fabric": "^6.7.1",
-    "next": "15.4.6",
+    "next": "15.4.10",
     "react": "19.1.0",
     "react-dnd": "^16.0.1",
     "react-dnd-html5-backend": "^16.0.1",
